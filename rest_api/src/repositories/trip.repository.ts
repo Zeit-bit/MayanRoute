@@ -197,4 +197,19 @@ export const tripRepository = {
       return { id_platform_assignment, id_trip, ...input, status: 'SCHEDULED' };
     });
   },
+
+  async cancel(id_trip: number) {
+    return AppDataSource.transaction(async (manager) => {
+      const trip = await manager.findOne(Trip, {
+        where: { id_trip },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!trip) throw new TripError(404, 'Trip not found');
+
+      if (trip.status !== 'CANCELLED') {
+        await manager.update(Trip, { id_trip }, { status: 'CANCELLED' });
+      }
+      return { id_trip, status: 'CANCELLED' };
+    });
+  },
 };

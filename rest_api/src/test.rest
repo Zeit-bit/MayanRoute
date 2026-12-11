@@ -115,3 +115,11 @@ Content-Type: application/json
   "scheduled_start": "2030-01-15T10:00:00",
   "scheduled_end": "2030-01-15T10:15:00"
 }
+
+### Cancel the first trip and release its assignments
+# Run after assigning the driver and platform. Expected 200 with status CANCELLED.
+PATCH {{baseUrl}}/api/trips/{{firstTrip.response.body.$.id_trip}}/cancel
+
+### Reject cancellation of a missing trip
+# Expected 404: Trip not found
+PATCH {{baseUrl}}/api/trips/999999/cancel

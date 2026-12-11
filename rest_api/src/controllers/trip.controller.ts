@@ -93,3 +93,16 @@ export async function assignPlatform(req: Request, res: Response): Promise<void>
     sendTripError(res, error);
   }
 }
+
+export async function cancelTrip(req: Request, res: Response): Promise<void> {
+  const id_trip = requestedTripId(req);
+  if (!isId(id_trip)) {
+    res.status(400).json({ error: 'Provide a valid trip ID' });
+    return;
+  }
+  try {
+    res.json(await tripRepository.cancel(id_trip));
+  } catch (error) {
+    sendTripError(res, error);
+  }
+}
