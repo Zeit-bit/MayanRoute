@@ -1,0 +1,364 @@
+// PHYSICAL TRANSPORTATION NETWORK
+Table Terminal {
+  id_terminal int [pk, increment, not null]
+  name varchar(100) [not null]
+}
+
+Table Segment {
+  id_segment int [pk, increment, not null]
+  id_terminal_src int [not null]
+  id_terminal_dst int [not null]
+  distance_km decimal(8,2) [not null]
+  estimated_travel_minutes int [not null]
+
+  indexes {
+    (id_terminal_src, id_terminal_dst) [unique]
+  }
+}
+
+// ROUTE DEFINITION
+Table Route {
+  id_route int [pk, increment, not null]
+  name varchar(150) [not null]
+}
+
+Table Route_Segment {
+  id_route_segment int [pk, increment, not null]
+  id_route int [not null]
+  id_segment int [not null]
+  segment_order int [not null]
+  estimated_dwell_minutes int [not null, default: 0]
+
+  indexes {
+    (id_route, segment_order) [unique]
+  }
+}
+
+// TRIP SCHEDULING
+Enum Service_Type {
+  ECONOMIC
+  FIRST_CLASS
+  EXECUTIVE
+}
+
+Enum Trip_Status {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+Table Trip {
+  id_trip int [pk, increment, not null]
+  id_route int [not null]
+  service Service_Type [not null]
+
+  scheduled_departure datetime [not null]
+  scheduled_arrival datetime [not null]
+
+  status Trip_Status [not null, default: 'SCHEDULED']
+}
+
+Table Trip_Stop {
+  id_trip_stop int [pk, increment, not null]
+  id_trip int [not null]
+  stop_order int [not null]
+
+  scheduled_arrival datetime
+  scheduled_departure datetime
+
+  actual_arrival datetime
+  actual_departure datetime
+
+  indexes {
+    (id_trip, stop_order) [unique]
+  }
+}
+
+// FLEET MANAGEMENT
+Enum Bus_Status {
+  OPERATIONAL
+  MAINTENANCE
+  OUT_OF_SERVICE
+}
+
+Table Bus {
+  id_bus int [pk, increment, not null]
+  license_plate varchar(20) [unique, not null]
+  model varchar(100) [not null]
+
+  service Service_Type [not null]
+  capacity int [not null]
+  required_license_type varchar(20) [not null]
+
+  status Bus_Status [not null, default: 'OPERATIONAL']
+}
+
+Table Trip_Bus {
+  id_trip_bus int [pk, increment, not null]
+  id_trip int [not null]
+  id_bus int [not null]
+
+  assigned_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+  unassigned_at datetime
+}
+
+// FARE MANAGEMENT
+Table Segment_Fare {
+  id_segment_fare int [pk, increment, not null]
+  id_segment int [not null]
+  service Service_Type [not null]
+  fare decimal(10,2) [not null]
+
+  indexes {
+    (id_segment, service) [unique]
+  }
+}
+
+// DISCOUNT MANAGEMENT
+Enum Discount_Type {
+  PASSENGER
+  PURCHASE
+}
+
+Table Discount {
+  id_discount int [pk, increment, not null]
+  name varchar(50) [unique, not null]
+  type Discount_Type [not null]
+  percentage decimal(5,2) [not null]
+}
+
+
+// PASSENGER MANAGEMENT
+Table Passenger {
+  id_passenger int [pk, increment, not null]
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+
+  email varchar(254)
+  phone varchar(20)
+}
+
+Table Passenger_Discount {
+  id_passenger int [not null]
+  id_discount int [not null]
+
+  indexes {
+    (id_passenger, id_discount) [pk]
+  }
+}
+
+
+// BOOKING MANAGEMENT
+Table Booking {
+  id_booking int [pk, increment, not null]
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+// TICKET MANAGEMENT
+Enum Ticket_Status {
+  ISSUED
+  CONFIRMED
+  CANCELLED
+}
+
+Table Ticket {
+  id_ticket int [pk, increment, not null]
+  id_booking int [not null]
+  id_passenger int [not null]
+  id_trip int [not null]
+
+  seat_number int [not null]
+
+  origin_stop_order int [not null]
+  destination_stop_order int [not null]
+
+  base_fare decimal(10,2) [not null]
+
+  id_discount int
+  applied_discount_percentage decimal(5,2) [not null, default: 0]
+
+  final_fare decimal(10,2) [not null]
+
+  status Ticket_Status [not null, default: 'ISSUED']
+
+  issued_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+  cancelled_at datetime
+
+  indexes {
+    (id_trip, seat_number)
+  }
+}
+
+Table Ticket_History {
+  id_ticket_history int [pk, increment, not null]
+  id_ticket int [not null]
+
+  previous_id_trip int [not null]
+  previous_seat_number int [not null]
+
+  previous_origin_stop_order int [not null]
+  previous_destination_stop_order int [not null]
+
+  previous_base_fare decimal(10,2) [not null]
+
+  previous_id_discount int
+  previous_discount_percentage decimal(5,2) [not null]
+
+  previous_final_fare decimal(10,2) [not null]
+  previous_status Ticket_Status [not null]
+
+  changed_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+// FINANCIAL OPERATIONS
+Enum Transaction_Type {
+  PAYMENT
+  REFUND
+}
+
+Table Ticket_Transaction {
+  id_ticket_transaction int [pk, increment, not null]
+  id_ticket int [not null]
+
+  transaction_type Transaction_Type [not null]
+  amount decimal(10,2) [not null]
+
+  created_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+
+// DRIVER MANAGEMENT
+Table Driver {
+  id_driver int [pk, increment, not null]
+
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+
+  license_number varchar(50) [unique, not null]
+  license_type varchar(20) [not null]
+  license_expiration date [not null]
+}
+
+Enum Driver_Role {
+  PRIMARY
+  RELIEF
+}
+
+Table Trip_Driver {
+  id_trip_driver int [pk, increment, not null]
+  id_trip int [not null]
+  id_driver int [not null]
+
+  role Driver_Role [not null]
+
+  assigned_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+  unassigned_at datetime
+}
+
+// PLATFORM MANAGEMENT
+Enum Platform_Type {
+  BOARDING
+  ALIGHTING
+  INTERMEDIATE
+}
+
+Table Platform {
+  id_platform int [pk, increment, not null]
+  id_terminal int [not null]
+
+  platform_number int [not null]
+  operation_type Platform_Type [not null]
+  max_capacity int [not null]
+
+  indexes {
+    (id_terminal, platform_number) [unique]
+  }
+}
+
+Enum Platform_Assignment_Status {
+  SCHEDULED
+  OCCUPIED
+  COMPLETED
+  CANCELLED
+}
+
+Table Platform_Assignment {
+  id_platform_assignment int [pk, increment, not null]
+  id_platform int [not null]
+  id_trip_stop int [not null]
+
+  scheduled_start datetime [not null]
+  scheduled_end datetime [not null]
+
+  actual_start datetime
+  actual_end datetime
+
+  status Platform_Assignment_Status [not null, default: 'SCHEDULED']
+}
+
+// LUGGAGE MANAGEMENT
+Enum Luggage_Status {
+  DOCUMENTED
+  IN_TRANSIT
+  UNLOADED
+  DELIVERED
+  RETURN_PENDING
+}
+
+Table Luggage {
+  id_luggage int [pk, increment, not null]
+  id_ticket int [not null]
+
+  tag_code varchar(50) [unique, not null]
+  description varchar(255) [not null]
+  weight_kg decimal(6,2) [not null]
+
+  status Luggage_Status [not null, default: 'DOCUMENTED']
+
+  documented_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+
+  tag_validated boolean [not null, default: false]
+  delivered_at datetime
+}
+
+Table Luggage_History {
+  id_luggage_history int [pk, increment, not null]
+  id_luggage int [not null]
+
+  previous_status Luggage_Status [not null]
+  new_status Luggage_Status [not null]
+
+  changed_at datetime [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+// Relationships
+Ref: Segment.id_terminal_src > Terminal.id_terminal
+Ref: Segment.id_terminal_dst > Terminal.id_terminal
+Ref: Route_Segment.id_route > Route.id_route
+Ref: Route_Segment.id_segment > Segment.id_segment
+Ref: Trip.id_route > Route.id_route
+Ref: Trip_Stop.id_trip > Trip.id_trip
+Ref: Trip_Bus.id_trip > Trip.id_trip
+Ref: Trip_Bus.id_bus > Bus.id_bus
+Ref: Segment_Fare.id_segment > Segment.id_segment
+Ref: Passenger_Discount.id_passenger > Passenger.id_passenger
+Ref: Passenger_Discount.id_discount > Discount.id_discount
+Ref: Ticket.id_booking > Booking.id_booking
+Ref: Ticket.id_passenger > Passenger.id_passenger
+Ref: Ticket.id_trip > Trip.id_trip
+Ref: Ticket.id_discount >? Discount.id_discount
+Ref: Ticket.(id_trip, origin_stop_order) > Trip_Stop.(id_trip, stop_order)
+Ref: Ticket.(id_trip, destination_stop_order) > Trip_Stop.(id_trip, stop_order)
+Ref: Ticket_History.id_ticket > Ticket.id_ticket
+Ref: Ticket_History.previous_id_trip > Trip.id_trip
+Ref: Ticket_History.previous_id_discount >? Discount.id_discount
+Ref: Ticket_Transaction.id_ticket > Ticket.id_ticket
+Ref: Trip_Driver.id_trip > Trip.id_trip
+Ref: Trip_Driver.id_driver > Driver.id_driver
+Ref: Platform.id_terminal > Terminal.id_terminal
+Ref: Platform_Assignment.id_platform > Platform.id_platform
+Ref: Platform_Assignment.id_trip_stop > Trip_Stop.id_trip_stop
+Ref: Luggage.id_ticket > Ticket.id_ticket
+Ref: Luggage_History.id_luggage > Luggage.id_luggage
+
