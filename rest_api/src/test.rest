@@ -116,6 +116,77 @@ Content-Type: application/json
   "scheduled_end": "2030-01-15T10:15:00"
 }
 
+### Sell the same seat on adjacent sections of the first trip
+# Expected 201 Created. Passenger 3 has no passenger discount.
+# @name firstBooking
+POST {{baseUrl}}/api/tickets
+Content-Type: application/json
+
+{
+  "id_passenger": 3,
+  "tickets": [
+    {
+      "id_trip": {{firstTrip.response.body.$.id_trip}},
+      "seat_number": 1,
+      "origin_stop_order": 0,
+      "destination_stop_order": 1
+    },
+    {
+      "id_trip": {{firstTrip.response.body.$.id_trip}},
+      "seat_number": 1,
+      "origin_stop_order": 1,
+      "destination_stop_order": 3
+    }
+  ]
+}
+
+### Reject a sale that overlaps an occupied seat
+# Run after the successful sale. Expected 409: Seat is already occupied for the requested interval
+POST {{baseUrl}}/api/tickets
+Content-Type: application/json
+
+{
+  "id_passenger": 3,
+  "tickets": [
+    {
+      "id_trip": {{firstTrip.response.body.$.id_trip}},
+      "seat_number": 1,
+      "origin_stop_order": 0,
+      "destination_stop_order": 2
+    }
+  ]
+}
+
+### Reject a ticket change that overlaps the second ticket
+# Run after firstBooking. Expected 409: Seat is already occupied for the requested interval
+PATCH {{baseUrl}}/api/tickets/{{firstBooking.response.body.$.tickets[0].id_ticket}}/change-seat
+Content-Type: application/json
+
+{
+  "destination_stop_order": 2
+}
+
+### Change the first ticket to seat 2 and extend its section
+# Expected 200.
+PATCH {{baseUrl}}/api/tickets/{{firstBooking.response.body.$.tickets[0].id_ticket}}/change-seat
+Content-Type: application/json
+
+{
+  "seat_number": 2,
+  "destination_stop_order": 2
+}
+
+### Document luggage for the first ticket
+# Expected 201 Created with a generated tag and status DOCUMENTED.
+# @name firstLuggage
+POST {{baseUrl}}/api/tickets/{{firstBooking.response.body.$.tickets[0].id_ticket}}/luggage
+Content-Type: application/json
+
+{
+  "description": "Blue suitcase",
+  "weight_kg": 12.5
+}
+
 ### Cancel the first trip and release its assignments
 # Run after assigning the driver and platform. Expected 200 with status CANCELLED.
 PATCH {{baseUrl}}/api/trips/{{firstTrip.response.body.$.id_trip}}/cancel
