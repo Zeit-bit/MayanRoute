@@ -1,4 +1,7 @@
 import { DataSource } from 'typeorm';
+import { Trip } from '../entities/trip.entity.js';
+import { TripStop } from '../entities/trip-stop.entity.js';
+import { TripBus } from '../entities/trip-bus.entity.js';
 
 export const AppDataSource = new DataSource({
   type: 'mysql',
@@ -7,5 +10,7 @@ export const AppDataSource = new DataSource({
   username: 'root',
   password: 'secret',
   database: 'mayanroute_db',
+  timezone: 'Z',
+  entities: [Trip, TripStop, TripBus],
   synchronize: false,
 });

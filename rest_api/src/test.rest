@@ -1,0 +1,50 @@
+@baseUrl = http://localhost:3000
+@departure = 2030-01-15T08:00:00
+
+### Schedule an economic trip from Merida to Playa del Carmen
+# Expected 201 Created.
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id_route": 1,
+  "id_bus": 1,
+  "service": "ECONOMIC",
+  "scheduled_departure": "{{departure}}"
+}
+
+### Reject an overlapping trip for the same bus
+# Expected 409: Bus already has an overlapping trip
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id_route": 1,
+  "id_bus": 1,
+  "service": "ECONOMIC",
+  "scheduled_departure": "{{departure}}"
+}
+
+### Reject a trip with a missing route
+# Expected 404: Route not found
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id_route": 999999,
+  "id_bus": 1,
+  "service": "ECONOMIC",
+  "scheduled_departure": "{{departure}}"
+}
+
+### Reject a trip with a missing bus
+# Expected 404: Bus not found
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id_route": 1,
+  "id_bus": 999999,
+  "service": "ECONOMIC",
+  "scheduled_departure": "{{departure}}"
+}
