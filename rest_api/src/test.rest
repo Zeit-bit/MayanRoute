@@ -177,6 +177,7 @@ Content-Type: application/json
 }
 
 ### Document luggage for the first ticket
+# Run firstTrip and firstBooking successfully before sending this request.
 # Expected 201 Created with a generated tag and status DOCUMENTED.
 # @name firstLuggage
 POST {{baseUrl}}/api/tickets/{{firstBooking.response.body.$.tickets[0].id_ticket}}/luggage
@@ -185,6 +186,45 @@ Content-Type: application/json
 {
   "description": "Blue suitcase",
   "weight_kg": 12.5
+}
+
+### Mark documented luggage as in transit
+# Run firstLuggage successfully before sending the status requests in order.
+# Expected 200 with status IN_TRANSIT.
+PATCH {{baseUrl}}/api/luggage/{{firstLuggage.response.body.$.id_luggage}}/status
+Content-Type: application/json
+
+{
+  "status": "IN_TRANSIT"
+}
+
+### Unload luggage at its destination
+# Expected 200 with status UNLOADED.
+PATCH {{baseUrl}}/api/luggage/{{firstLuggage.response.body.$.id_luggage}}/status
+Content-Type: application/json
+
+{
+  "status": "UNLOADED"
+}
+
+### Reject delivery with a mismatched tag
+# Expected 409: Luggage delivery requires a validated tag and delivery timestamp
+PATCH {{baseUrl}}/api/luggage/{{firstLuggage.response.body.$.id_luggage}}/status
+Content-Type: application/json
+
+{
+  "status": "DELIVERED",
+  "tag_code": "wrong-tag"
+}
+
+### Deliver luggage with the tag from the documentation response
+# Expected 200 with status DELIVERED, tag_validated true, and delivered_at set.
+PATCH {{baseUrl}}/api/luggage/{{firstLuggage.response.body.$.id_luggage}}/status
+Content-Type: application/json
+
+{
+  "status": "DELIVERED",
+  "tag_code": "{{firstLuggage.response.body.$.tag_code}}"
 }
 
 ### Cancel the first trip and release its assignments
