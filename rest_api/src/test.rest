@@ -3,6 +3,7 @@
 
 ### Schedule an economic trip from Merida to Playa del Carmen
 # Expected 201 Created.
+# @name firstTrip
 POST {{baseUrl}}/api/trips
 Content-Type: application/json
 
@@ -47,4 +48,70 @@ Content-Type: application/json
   "id_bus": 999999,
   "service": "ECONOMIC",
   "scheduled_departure": "{{departure}}"
+}
+
+### Schedule a second trip at the same time with another bus
+# @name secondTrip
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "id_route": 1,
+  "id_bus": 2,
+  "service": "ECONOMIC",
+  "scheduled_departure": "{{departure}}"
+}
+
+### Assign a primary driver
+# Expected 201 Created.
+POST {{baseUrl}}/api/trips/{{firstTrip.response.body.$.id_trip}}/assign-driver
+Content-Type: application/json
+
+{
+  "id_driver": 1,
+  "role": "PRIMARY"
+}
+
+### Reject a driver with an expired license
+# Expected 409: Driver license is not valid through scheduled arrival
+POST {{baseUrl}}/api/trips/{{firstTrip.response.body.$.id_trip}}/assign-driver
+Content-Type: application/json
+
+{
+  "id_driver": 3,
+  "role": "RELIEF"
+}
+
+### Reject the same driver on the overlapping second trip
+# Expected 409: Driver has an overlapping trip
+POST {{baseUrl}}/api/trips/{{secondTrip.response.body.$.id_trip}}/assign-driver
+Content-Type: application/json
+
+{
+  "id_driver": 1,
+  "role": "PRIMARY"
+}
+
+### Reserve the one-bus boarding platform in Valladolid
+# Expected 201 Created.
+POST {{baseUrl}}/api/trips/{{firstTrip.response.body.$.id_trip}}/assign-platform
+Content-Type: application/json
+
+{
+  "id_trip_stop": {{firstTrip.response.body.$.stops[1].id_trip_stop}},
+  "id_platform": 4,
+  "scheduled_start": "2030-01-15T10:00:00",
+  "scheduled_end": "2030-01-15T10:15:00"
+}
+
+### Reject the second bus on the same platform during the same window
+# Expected 409: Maximum simultaneous platform capacity exceeded
+POST {{baseUrl}}/api/trips/{{secondTrip.response.body.$.id_trip}}/assign-platform
+Content-Type: application/json
+
+{
+  "id_trip_stop": {{secondTrip.response.body.$.stops[1].id_trip_stop}},
+  "id_platform": 4,
+  "scheduled_start": "2030-01-15T10:00:00",
+  "scheduled_end": "2030-01-15T10:15:00"
 }
