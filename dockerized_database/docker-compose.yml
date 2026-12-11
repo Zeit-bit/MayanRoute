@@ -1,0 +1,16 @@
+services:
+  mysql_db:
+    build:
+      context: .
+      dockerfile: dockerfile
+    container_name: mayanroute_local_db
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: mayanroute_db
+    ports:
+      - "3309:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  db_data:
